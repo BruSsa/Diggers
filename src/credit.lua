@@ -7,7 +7,7 @@
 -- 888---d88'--888--`88.---.88'-`88.---.88'-888-----o--888-`88b.--oo----.d8P --
 -- 888bd8P'--oo888oo-`Y8bod8P'---`Y8bod8P'-o888ooood8-o888o-o888o-8""8888P'- --
 -- ========================================================================= --
--- (c) Mhatxotic Design, 2026          (c) Millennium Interactive Ltd., 1994 --
+-- (c) Mhatxotic Design, 2027          (c) Millennium Interactive Ltd., 1994 --
 -- ========================================================================= --
 -- Core function aliases --------------------------------------------------- --
 local random<const>, remove<const>, create<const> =
@@ -213,10 +213,10 @@ local function DoLoadDemoLevel(iLCreditId, strMusic)
                        else fcbCreditsRender = RenderCreditsBottomLeft end;
   -- Init function
   local function OnInit()
-    -- Select a random object and not a digger! The last objects in-- the list are always the diggers so we can just crop them out.
+    -- Select a random object and not a digger! The last objects in
+    -- the list are always the diggers so we can just crop them out.
     -- If we get an object then select and focus on the object!
-    if bRandObject then SelectObject(aObjs[random(#aObjs -
-      (#aPlayers[1].D * 2))], true) end;
+    SelectObject(aObjs[random(#aObjs - (#aPlayers[1].D * 2))], true);
   end
   -- Load demo level
   LoadLevel(iLevelId, strMusic, nil, nil, true, oObjectTypes.DIGRANDOM, true,

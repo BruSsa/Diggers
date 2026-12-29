@@ -7,18 +7,20 @@
 -- 888---d88'--888--`88.---.88'-`88.---.88'-888-----o--888-`88b.--oo----.d8P --
 -- 888bd8P'--oo888oo-`Y8bod8P'---`Y8bod8P'-o888ooood8-o888o-o888o-8""8888P'- --
 -- ========================================================================= --
--- (c) Mhatxotic Design, 2026          (c) Millennium Interactive Ltd., 1994 --
+-- (c) Mhatxotic Design, 2027          (c) Millennium Interactive Ltd., 1994 --
 -- ========================================================================= --
 -- Core function aliases --------------------------------------------------- --
 local cos<const>, error<const>, floor<const>, format<const>, pairs<const>,
-  sin<const>, tonumber<const>, create<const>, unpack<const> =
+  sin<const>, tonumber<const>, create<const>, unpack<const>, xpcall<const> =
     math.cos, error, math.floor, string.format, pairs, math.sin, tonumber,
-    table.create, table.unpack;
+    table.create, table.unpack, xpcall;
 -- Engine function aliases ------------------------------------------------- --
 local CoreLogEx<const>, UtilFormatNumber<const>, UtilFormatTime<const>,
-  CoreOSTime<const>, CoreTime<const>, VariableSave<const> =
-    Core.LogEx, Util.FormatNumber, Util.FormatTime, Core.OSTime, Core.Time,
-    Variable.Save;
+  CoreGetOSTime<const>, CoreGetTime<const>, CoreGetStack<const>,
+  CoreWriteEx<const>, VariableSave<const>, oSaveResult<const> =
+    Core.LogEx, Util.FormatNumber, Util.FormatTime, Core.GetOSTime,
+    Core.GetTime, Core.GetStack, Core.WriteEx, Variable.Save,
+    Variable.SaveResult;
 -- Diggers function and data aliases --------------------------------------- --
 local BlitLT, Fade, InitCon, LoadResources, PlayStaticSound, PrintC,
   RenderFade, RenderShadow, RenderTipShadow, SetCallbacks, SetHotSpot, SetKeys,
@@ -36,11 +38,17 @@ local iHotSpotIdLoadOnly,              -- Hot spot id (Load only)
       iKeyBankIdLoadSave,              -- Key bank id (Load AND save)
       iKeyBankIdNoLoadSave,            -- Key bank id (No load/save)
       iKeyBankIdSaveOnly,              -- Key bank id (Save only)
-      iSClick, iSSelect,               -- Sound effect ids
+      iSClick, iSError, iSSelect,      -- Sound effect ids
       iSelected;                       -- File selected
 local sEmptyString<const> = "";        -- An empty string
 local sMsg,                            -- Title text
       texFile, texZmtc;                -- File screen and zmtc texture
+-- CVar save results we care about ----------------------------------------- --
+local oCodesSuccess<const> = {
+  [oSaveResult.OK]               = true, -- Save OK
+  [oSaveResult.OK_PURGE]         = true, -- Purge OK
+  [oSaveResult.OK_NOTHING_TO_DO] = true, -- Save OK (no data changed)
+};
 -- Match text -------------------------------------------------------------- --
 local sFileMatchText<const> =
   "^(%d+),(%d+),(%d+),(%d+),(%d+),(%d+),(%d+),(%d+),(%d+),(%d+),(%d+),(%d+),\z
@@ -73,9 +81,9 @@ end
 -- Parse level data and return result -------------------------------------- --
 local function ParseSaveData(cvSlot)
   -- Get CVar and if not empty
-  if cvSlot:Empty() then return false end;
+  if cvSlot:IsEmpty() then return false end;
   -- We need 17 comma separated values
-  local aTokens<const> = { cvSlot:Get():match(sFileMatchText); }
+  local aTokens<const> = { cvSlot:GetString():match(sFileMatchText); }
   if #aTokens ~= 17 then return false, 101 end;
   -- For each string in the tokens list
   for iIndex = 1, #aTokens - 1 do
@@ -185,7 +193,7 @@ local function RenderFile()
     local nY<const> = iFileId * 13.0;
     -- File selected? Draw selection box!
     if iSelected == iFileId then
-      local nTime<const> = CoreTime();
+      local nTime<const> = CoreGetTime();
       RenderFade(0.5 + (sin(nTime) * cos(nTime) * 0.25),
         35.0, 41.0 + nY, 285.0, 54.0 + nY);
     end
@@ -242,18 +250,54 @@ local function Select(iId)
   SetKeys(true, iKeyBankIdSelected);
   SetHotSpot(iHotSpotIdSelected);
 end
+-- Commit database --------------------------------------------------------- --
+local function Commit(cvSlot)
+  -- Commit CVars on the game engine to persistent storage
+  local bResult<const>, vResult<const> =
+    xpcall(VariableSave, CoreGetStack, cvSlot);
+  -- If succeeded?
+  if bResult then
+    -- If save or purge succeeded?
+    if oCodesSuccess[vResult] then
+      -- If more than zero changes? Play success sound
+      PlayStaticSound(iSSelect);
+      -- Return success
+      return;
+    end
+    -- Play error sound
+    PlayStaticSound(iSError);
+    -- Return failure reason
+    return vResult;
+  end
+  -- Put error in console in a bright red colour
+  CoreWriteEx(vResult, 7);
+  -- Play error sound
+  PlayStaticSound(iSError);
+  -- Return failure
+  return -1;
+end
 -- Delete file ------------------------------------------------------------- --
 local function GoDelete()
   -- No id? Ignore
   if not iSelected or aFileData[iSelected] == nil then return end;
-  -- Play sound
-  PlayStaticSound(iSSelect);
-  -- Write data
-  aSaveSlot[iSelected]:Clear();
+  -- Get selected slot
+  local cvSlot<const> = aSaveSlot[iSelected];
+  -- Store data incase of problem
+  local sBackup<const> = cvSlot:GetString();
+  -- Clear variable data
+  cvSlot:SetEmpty();
+  -- Commit data and if failed?
+  local iResult<const> = Commit(cvSlot);
+  if iResult then
+    -- Set message
+    sMsg = format("FILE %d NOT DELETED! (CODE %d)", iSelected, iResult);
+    -- Restore backup
+    cvSlot:SetString(sBackup);
+    -- Done
+    return;
+  end
   -- Set message
   sMsg = format("FILE %d DELETED SUCCESSFULLY!", iSelected);
-  -- Commit CVars on the game engine to persistent storage
-  VariableSave();
   -- Refresh data
   aFileData, aNameData = LoadSaveData();
   -- Key bank and hot spot selected
@@ -313,12 +357,14 @@ local function GoSave()
     else iLevelsCompleted = iLevelsCompleted.." "..iZoneId end;
     iZonesCompleted = iZonesCompleted + 1;
   end
-  -- Play sound
-  PlayStaticSound(iSSelect);
-  -- Write data
-  aSaveSlot[iSelected]:String(
+  -- Get selected slot
+  local cvSlot<const> = aSaveSlot[iSelected];
+  -- Store old data incase of problem
+  local sBackup<const> = cvSlot:GetString();
+  -- Write new data
+  cvSlot:SetString(
     format("%u,%u,%u,%d,%d,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%s",
-      CoreOSTime(), oGlobalData.gTotalTimeTaken,
+      CoreGetOSTime(), oGlobalData.gTotalTimeTaken,
       oGlobalData.gSelectedRace, oGlobalData.gBankBalance,
       oGlobalData.gCapitalCarried, oGlobalData.gTotalHomicides,
       oGlobalData.gTotalCapital, oGlobalData.gTotalExploration,
@@ -326,12 +372,20 @@ local function GoSave()
       oGlobalData.gTotalGemsFound, oGlobalData.gTotalIncome,
       oGlobalData.gTotalDug, oGlobalData.gTotalEnemyKills,
       oGlobalData.gTotalPurchases, iZonesCompleted, iLevelsCompleted));
+  -- Commit data and if failed?
+  local iResult<const> = Commit(cvSlot);
+  if iResult then
+    -- Set message
+    sMsg = format("FILE %d NOT SAVED (CODE %d)!", iSelected, iResult);
+    -- Restore backup
+    cvSlot:SetString(sBackup);
+    -- Done
+    return;
+  end
   -- Set message
   sMsg = format("FILE %d SAVED SUCCESSFULLY!", iSelected);
   -- Can exit to title
   oGlobalData.gGameSaved = true;
-  -- Commit CVars on the game engine to persistent storage
-  VariableSave();
   -- Refresh data
   aFileData, aNameData = LoadSaveData();
   -- Set key bank and hot spot to load and save
@@ -399,7 +453,7 @@ local function OnScriptLoaded(GetAPI)
   -- Set assets data
   aAssets = { oAssetsData.file, oAssetsData.zmtc };
   -- Set sound effect ids
-  iSClick, iSSelect = oSfxData.CLICK, oSfxData.SELECT;
+  iSClick, iSError, iSSelect = oSfxData.CLICK, oSfxData.ERROR, oSfxData.SELECT;
   -- Setup key banks
   local oKeys<const> = Input.KeyCodes;
   local iPress<const> = Input.States.PRESS;
@@ -461,7 +515,7 @@ local function OnScriptLoaded(GetAPI)
   local VariableRegister<const> = Variable.Register;
   -- Callback to check if game version changed
   local iVersion<const> =
-    tonumber(Variable.Internal.app_version:Get():match("%d+"));
+    tonumber(Variable.Internal.app_version:GetString():match("%d+"));
   if not iVersion then error("Internal error: App version not valid!") end;
   -- Note that this cvar will unregister when we're done with it as it is
   -- stored a local variable. There isn't any need for the user to modify
@@ -469,13 +523,13 @@ local function OnScriptLoaded(GetAPI)
   local cvVersion<const> = VariableRegister("gam_lastversion", "0",
     aCVF.UINTEGERSAVE, fcbEmpty);
   -- If version is different?
-  local iOldVersion<const> = tonumber(cvVersion:Get());
+  local iOldVersion<const> = tonumber(cvVersion:GetString());
   if iVersion ~= iOldVersion then
     -- Log that the version changed
     CoreLogEx("Version change from "..
       iOldVersion.." to "..iVersion.."!", Core.LogLevels.WARNING);
     -- Update saved version to new version
-    cvVersion:Integer(iVersion);
+    cvVersion:SetInteger(iVersion);
     -- Here we can eventually make changes to the game saves if we ever need to
     -- change the format of them
   end

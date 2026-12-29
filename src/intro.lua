@@ -7,14 +7,14 @@
 -- 888---d88'--888--`88.---.88'-`88.---.88'-888-----o--888-`88b.--oo----.d8P --
 -- 888bd8P'--oo888oo-`Y8bod8P'---`Y8bod8P'-o888ooood8-o888o-o888o-8""8888P'- --
 -- ========================================================================= --
--- (c) Mhatxotic Design, 2026          (c) Millennium Interactive Ltd., 1994 --
+-- (c) Mhatxotic Design, 2027          (c) Millennium Interactive Ltd., 1994 --
 -- ========================================================================= --
 -- Core function aliases --------------------------------------------------- --
 local error<const>, max<const>, maxinteger<const> =
   error, math.max, math.maxinteger;
 -- Engine function aliases ------------------------------------------------- --
-local CoreTime<const>, UtilBlank<const>, UtilIsInteger<const> =
-  Core.Time, Util.Blank, Util.IsInteger;
+local CoreGetTime<const>, UtilBlank<const>, UtilIsInteger<const> =
+  Core.GetTime, Util.Blank, Util.IsInteger;
 -- Diggers function and data aliases --------------------------------------- --
 local BlitLT, BlitSLT, BlitSLTRB, Fade, GetCallbacks, InitSetup, InitTitle,
   LoadResources, PrintC, RegisterFBUCallback, RenderFade, RenderShadow,
@@ -125,7 +125,7 @@ local function ProcRenderSetup()
   local nWidth<const> = -nStageL - 4.0;
   local nAspect<const> = 208.0 / 58.0;
   local nHeight<const> = nWidth * nAspect;
-  local nLX = (CoreTime() * 100.0) % 240.0;
+  local nLX = (CoreGetTime() * 100.0) % 240.0;
   local nLY = -nLX;
   local nX<const> = nStageL + 4.0;
   local nXpWidth<const> = nX + nWidth;
@@ -163,7 +163,7 @@ local function OnFadedOutToTitle()
   -- Load title screen
   InitTitle();
 end
--- GoTitle function --------------------------------------------------------- --
+-- Go to title function ---------------------------------------------------- --
 local function GoTitle()
   -- Remove event function
   vidVideo:OnEvent(UtilBlank);

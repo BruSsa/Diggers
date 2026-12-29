@@ -7,15 +7,15 @@
 -- 888---d88'--888--`88.---.88'-`88.---.88'-888-----o--888-`88b.--oo----.d8P --
 -- 888bd8P'--oo888oo-`Y8bod8P'---`Y8bod8P'-o888ooood8-o888o-o888o-8""8888P'- --
 -- ========================================================================= --
--- (c) Mhatxotic Design, 2026          (c) Millennium Interactive Ltd., 1994 --
+-- (c) Mhatxotic Design, 2027          (c) Millennium Interactive Ltd., 1994 --
 -- ========================================================================= --
 -- Core function aliases --------------------------------------------------- --
 local pairs<const>, floor<const>, create<const> =
   pairs, math.floor, table.create;
 -- Engine function aliases ------------------------------------------------- --
-local CoreTicks<const>, UtilClampInt<const>, UtilFormatNumber<const>,
-  UtilIsNumber<const>, UtilIsTable<const> = Core.Ticks, Util.ClampInt,
-    Util.FormatNumber, Util.IsNumber, Util.IsTable;
+local UtilClampInt<const>, UtilFormatNumber<const>,
+  UtilIsNumber<const>, UtilIsTable<const> =
+    Util.ClampInt, Util.FormatNumber, Util.IsNumber, Util.IsTable;
 -- Diggers function and data aliases --------------------------------------- --
 local BlitSLT, BlitLT, Fade, GetMouseX, GetMouseY, InitCon, InitLobby,
   IsMouseXGreaterEqualThan, IsMouseXLessThan,  IsMouseYGreaterEqualThan,

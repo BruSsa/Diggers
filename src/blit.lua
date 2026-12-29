@@ -7,20 +7,20 @@
 -- 888---d88'--888--`88.---.88'-`88.---.88'-888-----o--888-`88b.--oo----.d8P --
 -- 888bd8P'--oo888oo-`Y8bod8P'---`Y8bod8P'-o888ooood8-o888o-o888o-8""8888P'- --
 -- ========================================================================= --
--- (c) Mhatxotic Design, 2026          (c) Millennium Interactive Ltd., 1994 --
+-- (c) Mhatxotic Design, 2027          (c) Millennium Interactive Ltd., 1994 --
 -- ========================================================================= --
 -- Core function aliases --------------------------------------------------- --
 local collectgarbage<const>, format<const> = collectgarbage, string.format;
 -- Engine function aliases ------------------------------------------------- --
-local CoreCatchup<const>, CoreTime<const>, FontPrint<const>, FontPrintC<const>,
-  FontPrintCT<const>, FontPrintM<const>, FontPrintR<const>, FontPrintS<const>,
-  FontPrintU<const>, FontPrintUR<const>, FontPrintW<const>, FontPrintWS<const>,
-  TextureBlitLTRB<const>, TextureBlitSLTA<const>, TextureBlitSLTWHA<const>,
-  TextureBlitSLTWH<const>, TextureBlitLT<const>, TextureBlitSLT<const>,
-  TextureBlitSLTRB<const>, TextureTileA<const>, UtilCRC<const>,
-  UtilClamp<const>, UtilIsFunction<const>, UtilIsNumber<const>,
+local CoreCatchup<const>, CoreGetTime<const>, FontPrint<const>,
+  FontPrintC<const>, FontPrintCT<const>, FontPrintM<const>, FontPrintR<const>,
+  FontPrintS<const>, FontPrintU<const>, FontPrintUR<const>, FontPrintW<const>,
+  FontPrintWS<const>, TextureBlitLTRB<const>, TextureBlitSLTA<const>,
+  TextureBlitSLTWHA<const>, TextureBlitSLTWH<const>, TextureBlitLT<const>,
+  TextureBlitSLT<const>, TextureBlitSLTRB<const>, TextureTileA<const>,
+  UtilCRC<const>, UtilClamp<const>, UtilIsFunction<const>, UtilIsNumber<const>,
   VideoSetVLTRB<const> =
-    Core.Catchup, Core.Time, Font.Print, Font.PrintC, Font.PrintCT,
+    Core.Catchup, Core.GetTime, Font.Print, Font.PrintC, Font.PrintCT,
     Font.PrintM, Font.PrintR, Font.PrintS, Font.PrintU, Font.PrintUR,
     Font.PrintW, Font.PrintWS, Texture.BlitLTRB, Texture.BlitSLTA,
     Texture.BlitSLTWHA, Texture.BlitSLTWH, Texture.BlitLT, Texture.BlitSLT,
@@ -224,7 +224,7 @@ end
 -- Loading indicator ------------------------------------------------------- --
 local function ProcLoader()
   texSpr:SetCRGBA(1.0, 1.0, 1.0, 1.0);
-  BlitSLTA(texSpr, 801, nLoadX, nLoadY, CoreTime() * 2.0);
+  BlitSLTA(texSpr, 801, nLoadX, nLoadY, CoreGetTime() * 2.0);
 end
 -- Render fade ------------------------------------------------------------- --
 local function RenderFade(nAmount, nLeft, nTop, nRight, nBottom, iS)
